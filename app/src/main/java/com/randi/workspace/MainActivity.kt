@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
 private enum class Screen(val title: String) {
     Workspace("Workspace"), OPPLAN("OPPLAN"), Specialists("Specialists"),
     Terminal("Terminal"), Findings("Findings"), Engagements("Engagements"),
-    Executive("Executive Summary"), Technical("Technical Report"), Roster("Roster"), Audit("Audit Log"), Settings("Settings")
+    Executive("Executive Summary"), Technical("Technical Report"), Roster("Roster"), Omni("OMNISHIELD"), Audit("Audit Log"), Settings("Settings")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -104,6 +104,7 @@ private fun RandiWorkspace() {
                             Heading("Agent Roster", "Specialist availability")
                             listOf("Coordinator", "Recon", "Exploitability Reviewer", "Posture Auditor", "Evidence Verifier", "Report Writer").forEach { Agent(it) }
                         }
+                        Screen.Omni -> OmniShieldPanel()
                         Screen.Audit -> AuditPanel()
                         Screen.Settings -> SettingsPanel()
                     }
@@ -393,5 +394,66 @@ private fun savedEndpoint(context: android.content.Context): String =
     }
     CardBlock("SECURE EXECUTION") {
         Text("Remote command execution remains disabled until a Docker-isolated Decepticon runtime is deployed, authenticated and verified. No command is sent from this screen.", color = accent, fontSize = 11.sp)
+    }
+}
+
+
+@Composable private fun OmniShieldPanel() {
+    val context = LocalContext.current
+    val endpoint = remember { savedEndpoint(context) }
+    val token = remember { CredentialVault.load(context) }
+    var status by remember { mutableStateOf("Refresh to load OMNISHIELD status.") }
+    var assets by remember { mutableStateOf("No asset inventory loaded.") }
+    var tasks by remember { mutableStateOf("No task plans loaded.") }
+    var label by remember { mutableStateOf("") }
+    var identifier by remember { mutableStateOf("") }
+    var owner by remember { mutableStateOf("") }
+    var assetType by remember { mutableStateOf("android") }
+    var taskObjective by remember { mutableStateOf("") }
+    var taskType by remember { mutableStateOf("app_build_plan") }
+    var assetId by remember { mutableStateOf("") }
+    val connected = endpoint.startsWith("https://") && token.isNotBlank()
+
+    Heading("OMNISHIELD", "Enterprise autonomous planning • governed execution")
+    CardBlock("MASTER CONTROL STATUS") {
+        Button(onClick = { ApiClient.get(endpoint, "/v1/omni/status", token) { status = it } },
+            enabled = connected) { Text("Refresh status") }
+        Text(status, color = muted, fontSize = 11.sp)
+        Text("Autonomous planning is enabled. External actions and device changes remain approval-gated.", color = accent, fontSize = 11.sp)
+    }
+    CardBlock("REGISTERED ASSETS") {
+        Button(onClick = { ApiClient.get(endpoint, "/v1/omni/assets", token) { assets = it } },
+            enabled = connected) { Text("Refresh assets") }
+        OutlinedTextField(label, { label = it }, Modifier.fillMaxWidth(), label = { Text("Asset label") }, singleLine = true)
+        OutlinedTextField(identifier, { identifier = it }, Modifier.fillMaxWidth(), label = { Text("Asset identifier / hostname / app URL") }, singleLine = true)
+        OutlinedTextField(owner, { owner = it }, Modifier.fillMaxWidth(), label = { Text("Asset owner") }, singleLine = true)
+        OutlinedTextField(assetType, { assetType = it }, Modifier.fillMaxWidth(), label = { Text("Type: android, windows, linux, server, web_app, api, cloud, network, iot") }, singleLine = true)
+        Button(onClick = {
+            val body = JSONObject().put("label", label).put("asset_type", assetType)
+                .put("identifier", identifier).put("owner", owner).toString()
+            ApiClient.post(endpoint, "/v1/omni/assets", token, body) { assets = it }
+        }, enabled = connected && label.length >= 2 && identifier.length >= 3 && owner.length >= 2) {
+            Text("Register owned asset")
+        }
+        Text(assets, color = muted, fontSize = 10.sp)
+    }
+    CardBlock("MASTER TASK PLANNER") {
+        OutlinedTextField(taskType, { taskType = it }, Modifier.fillMaxWidth(),
+            label = { Text("Task type: asset_inventory, security_review, fraud_triage, device_posture, incident_response, app_build_plan, compliance_review") })
+        OutlinedTextField(taskObjective, { taskObjective = it }, Modifier.fillMaxWidth(),
+            label = { Text("Task objective") }, minLines = 2)
+        OutlinedTextField(assetId, { assetId = it }, Modifier.fillMaxWidth(),
+            label = { Text("Registered asset ID (required for device/fraud/incident tasks)") })
+        Button(onClick = {
+            val body = JSONObject().put("task_type", taskType).put("objective", taskObjective)
+                .apply { if (assetId.isNotBlank()) put("asset_id", assetId) }.toString()
+            ApiClient.post(endpoint, "/v1/omni/tasks", token, body) { tasks = it }
+        }, enabled = connected && taskObjective.length >= 5) { Text("Create governed task plan") }
+        Button(onClick = { ApiClient.get(endpoint, "/v1/omni/tasks", token) { tasks = it } },
+            enabled = connected) { Text("Refresh task queue") }
+        Text(tasks, color = muted, fontSize = 10.sp)
+    }
+    CardBlock("AUTONOMY & SAFETY") {
+        Text("The Master AI can plan and coordinate registered specialist roles. This release does not remotely control devices, execute shell commands, run exploit scans, block accounts or transfer funds. Such actions require dedicated authorized connectors and explicit approval.", color = muted, fontSize = 11.sp)
     }
 }
