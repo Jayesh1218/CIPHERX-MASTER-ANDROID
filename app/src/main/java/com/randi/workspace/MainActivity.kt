@@ -408,6 +408,7 @@ private fun savedEndpoint(context: android.content.Context): String =
     var label by remember { mutableStateOf("") }
     var identifier by remember { mutableStateOf("") }
     var owner by remember { mutableStateOf("") }
+    var engagementId by remember { mutableStateOf("") }
     var assetType by remember { mutableStateOf("android") }
     var taskObjective by remember { mutableStateOf("") }
     var taskType by remember { mutableStateOf("app_build_plan") }
@@ -427,10 +428,12 @@ private fun savedEndpoint(context: android.content.Context): String =
         OutlinedTextField(label, { label = it }, Modifier.fillMaxWidth(), label = { Text("Asset label") }, singleLine = true)
         OutlinedTextField(identifier, { identifier = it }, Modifier.fillMaxWidth(), label = { Text("Asset identifier / hostname / app URL") }, singleLine = true)
         OutlinedTextField(owner, { owner = it }, Modifier.fillMaxWidth(), label = { Text("Asset owner") }, singleLine = true)
+        OutlinedTextField(engagementId, { engagementId = it }, Modifier.fillMaxWidth(), label = { Text("Approved engagement ID (optional)") }, singleLine = true)
         OutlinedTextField(assetType, { assetType = it }, Modifier.fillMaxWidth(), label = { Text("Type: android, windows, linux, server, web_app, api, cloud, network, iot") }, singleLine = true)
         Button(onClick = {
             val body = JSONObject().put("label", label).put("asset_type", assetType)
-                .put("identifier", identifier).put("owner", owner).toString()
+                .put("identifier", identifier).put("owner", owner)
+                .apply { if (engagementId.isNotBlank()) put("engagement_id", engagementId) }.toString()
             ApiClient.post(endpoint, "/v1/omni/assets", token, body) { assets = it }
         }, enabled = connected && label.length >= 2 && identifier.length >= 3 && owner.length >= 2) {
             Text("Register owned asset")
@@ -444,9 +447,14 @@ private fun savedEndpoint(context: android.content.Context): String =
             label = { Text("Task objective") }, minLines = 2)
         OutlinedTextField(assetId, { assetId = it }, Modifier.fillMaxWidth(),
             label = { Text("Registered asset ID (required for device/fraud/incident tasks)") })
+        OutlinedTextField(engagementId, { engagementId = it }, Modifier.fillMaxWidth(),
+            label = { Text("Approved engagement ID (required for security_review)") })
         Button(onClick = {
             val body = JSONObject().put("task_type", taskType).put("objective", taskObjective)
-                .apply { if (assetId.isNotBlank()) put("asset_id", assetId) }.toString()
+                .apply {
+                    if (assetId.isNotBlank()) put("asset_id", assetId)
+                    if (engagementId.isNotBlank()) put("engagement_id", engagementId)
+                }.toString()
             ApiClient.post(endpoint, "/v1/omni/tasks", token, body) { tasks = it }
         }, enabled = connected && taskObjective.length >= 5) { Text("Create governed task plan") }
         Button(onClick = { ApiClient.get(endpoint, "/v1/omni/tasks", token) { tasks = it } },
