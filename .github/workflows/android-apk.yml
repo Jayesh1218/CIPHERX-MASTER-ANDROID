@@ -1,8 +1,8 @@
-name: Android Debug APK
+name: CIPHERX OMNISHIELD Android Debug APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, omni-enterprise-master ]
     paths:
       - '**.kt'
       - '**.kts'
@@ -42,6 +42,6 @@ jobs:
           ./gradlew --no-daemon :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: randi-debug-apk
+          name: cipherx-omnishield-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
