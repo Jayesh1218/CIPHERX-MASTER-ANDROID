@@ -59,7 +59,7 @@ private fun RandiWorkspace() {
                         Text("CIPHERX MASTER • Android Security Workspace", fontSize = 10.sp, color = muted)
                     } },
                     navigationIcon = { IconButton(onClick = { drawer = !drawer }) { Icon(Icons.Default.Menu, null) } },
-                    actions = { Text("● READY", color = accent, fontSize = 10.sp, modifier = Modifier.padding(end = 14.dp)) },
+                    actions = { Text("● LOCAL", color = muted, fontSize = 10.sp, modifier = Modifier.padding(end = 14.dp)) },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = bg)
                 )
             },
@@ -157,7 +157,7 @@ private fun RandiWorkspace() {
     var endpoint by remember { mutableStateOf(prefs.getString("api_url", "") ?: "") }
     var token by remember { mutableStateOf(CredentialVault.load(context)) }
     var status by remember { mutableStateOf("Backend not tested") }
-    Heading("Connection Settings", "Connect this Android app to the online Randi API")
+    Heading("Connection Settings", "Connect this Android app to the CIPHERX backend API")
     CardBlock("BACKEND ENDPOINT") {
         OutlinedTextField(
             value = endpoint, onValueChange = { endpoint = it },
@@ -197,7 +197,7 @@ private fun savedEndpoint(context: android.content.Context): String =
     val endpoint = remember { savedEndpoint(context) }
     val token = remember { CredentialVault.load(context) }
     var output by remember { mutableStateOf("Tap refresh to load the specialist roster from your backend.") }
-    Heading("Specialists", "16 specialist roles • server roster")
+    Heading("Specialists", "17 specialist roles • server roster")
     CardBlock("AGENT ROSTER") {
         Button(onClick = {
             ApiClient.get(endpoint, "/v1/agents", token) { output = it }
